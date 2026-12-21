@@ -53,3 +53,9 @@ localhost:3000/user/101
 
 app.get("/user/:usedId")
 reading poarams : this can be fetched using req.params
+
+
+
+db username : swatibannad_db_user
+password : BWNd2faT44nueKq7
+connection string : mongodb+srv://swatibannad_db_user:BWNd2faT44nueKq7@cluster0.ylt7l75.mongodb.net/
