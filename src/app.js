@@ -54,14 +54,13 @@ app.get("/feed", async (req,res) => {
      res.send(users);
   }
   catch (err) {
-    res.status(500).send("Users not found");
+    res.status(500).send("Users not found:" + err.message);
   }
 
 });
 
 
 //delete an user
-
 app.delete("/user", async (req, res) => {
   const userId = req.body._id;
 
@@ -70,7 +69,7 @@ app.delete("/user", async (req, res) => {
     res.send("user deleted Successfully");
   }
   catch(err) {
-    res.status(500).send("user not found")
+    res.status(500).send("user not found:" + err.message);
   }
 });
 
@@ -79,12 +78,13 @@ app.patch("/user", async (req, res) => {
   const userId = req.body._id; 
   const data = req.body;
    try {
-       const user = await User.findByIdAndUpdate(userId, data);
+       const user = await User.findByIdAndUpdate(userId, data, 
+        {runValidators: true,}
+       );
        res.send("User Updated Successfully");
    }   catch(err) {
-      res.status(500).send("Something went wrong");
+      res.status(500).send("Something went wrong:" + err.message);
     }
-
 });
 
 connectDB().then( () => {
