@@ -3,10 +3,21 @@ const adminAuth = require("./middlewares/admin");
 const connectDB = require("./config/database");
 const app = express();
 const User = require("./models/user");
+const bcrypt = require("bcrypt");
 app.use(express.json());
 
 app.post("/signup", async (req,res) => {
-   const user = new User(req.body);
+
+   const {firstName, lastName, email, password} = req.body;
+   const passwordHash = await bcrypt.hash(password, 10);
+   const user = new User(
+    {
+      firstName,
+      lastName,
+      email,
+      password: passwordHash
+    }
+   );
 
    try {
       await user.save();
@@ -60,13 +71,38 @@ app.get("/feed", async (req,res) => {
 });
 
 
+app.post("/login", async (req, res) => {
+    
+    try {
+      console.log(req.body);
+      const { email, password } = req.body;
+      
+      const user = await User.findOne({email: email});
+        if(!user){
+          throw new Error("Invalid Credential - Email");
+        }
+      const isPasswordValid = await bcrypt.compare(password, user.password);
+
+      if(isPasswordValid) {
+        res.send("Login Successful");
+        
+      }
+      else {
+        throw new Error("Invalid Credential - Password");
+      }
+  
+    }
+    catch(err) {
+         res.status(500).send(err.message);
+    }
+});
+
 //delete an user
 app.delete("/user", async (req, res) => {
   const userId = req.body._id;
-
   try {
     const user = await User.findByIdAndDelete(userId);
-    res.send("user deleted Successfully");
+    res.send("user deleted Successfully:" + user);
   }
   catch(err) {
     res.status(500).send("user not found:" + err.message);
@@ -74,13 +110,23 @@ app.delete("/user", async (req, res) => {
 });
 
 //update an user data
-app.patch("/user", async (req, res) => {
-  const userId = req.body._id; 
+app.patch("/user/:userId", async (req, res) => {
+  const userId = req.params.userId; 
   const data = req.body;
    try {
-       const user = await User.findByIdAndUpdate(userId, data, 
-        {runValidators: true,}
-       );
+       
+    const allowedUpdates = ["_id","firstName", "lastName", "age", "gender"];
+    const isallowedUpdates = Object.keys(data).every((k) => 
+       allowedUpdates.includes(k));
+    console.log(isallowedUpdates);
+
+    if(!isallowedUpdates) {
+      throw new Error("Update not allowed");
+    }
+
+      const user = await User.findByIdAndUpdate(userId, data, 
+      {runValidators: true}
+      );
        res.send("User Updated Successfully");
    }   catch(err) {
       res.status(500).send("Something went wrong:" + err.message);
