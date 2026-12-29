@@ -4,7 +4,15 @@ const connectDB = require("./config/database");
 const app = express();
 const User = require("./models/user");
 const bcrypt = require("bcrypt");
+const cookieParser = require("cookie-parser");
+const jwt = require("jsonwebtoken");
+const userAuth = require("./middlewares/auth");
+const getJWT = require("./models/user");
+
 app.use(express.json());
+app.use(cookieParser());
+
+
 
 app.post("/signup", async (req,res) => {
 
@@ -70,20 +78,20 @@ app.get("/feed", async (req,res) => {
 
 });
 
-
 app.post("/login", async (req, res) => {
     
     try {
-      console.log(req.body);
       const { email, password } = req.body;
       
       const user = await User.findOne({email: email});
         if(!user){
           throw new Error("Invalid Credential - Email");
         }
-      const isPasswordValid = await bcrypt.compare(password, user.password);
+      const isPasswordValid = await user.validatePassword(password);
 
       if(isPasswordValid) {
+        const jwttoken = user.getJWT();
+        res.cookie("token", jwttoken);
         res.send("Login Successful");
         
       }
@@ -95,6 +103,17 @@ app.post("/login", async (req, res) => {
     catch(err) {
          res.status(500).send(err.message);
     }
+});
+
+app.get("/profile", userAuth, async(req,res) => {
+  try {
+    user = req.user;
+    res.send("LoggedinUser:" + user);  
+  }
+  catch(err) {
+    res.send("Error:" + err.message);
+  }
+  
 });
 
 //delete an user
@@ -132,6 +151,18 @@ app.patch("/user/:userId", async (req, res) => {
       res.status(500).send("Something went wrong:" + err.message);
     }
 });
+
+app.post("/sendrequest", userAuth, (req, res) => {
+  try {
+     const user = req.user;
+     res.send(user.firstName + " " + "sent connection request");
+  }
+  catch(err) {
+    res.status(400).send("Error:" + err.message);
+  }
+  
+
+})
 
 connectDB().then( () => {
     console.log("Successfully connected to DB");
